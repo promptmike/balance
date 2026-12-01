@@ -68,11 +68,15 @@ function updateScale() {
   const numerator = rightTop * leftDenominator - leftTop * rightDenominator;
   const difference = numerator / (leftDenominator * rightDenominator);
   const comparison = numerator === 0 ? '=' : numerator > 0 ? '<' : '>';
+  const pivotY = left.offsetHeight;
+  beam.style.setProperty('--pivot-y', `${pivotY}px`);
+  beam.parentElement.style.setProperty('--pivot-position', `${beam.offsetTop + pivotY}px`);
+  RatioDisplay.render(document.querySelector('#ratio-display'), leftTop, leftDenominator, rightTop, rightDenominator);
   // Tall stacks need a smaller angle on narrow screens to stay in view.
   const clearance = Math.max(0, (document.documentElement.clientWidth - beam.offsetWidth) / 2 - 2);
   const verticalClearance = parseFloat(getComputedStyle(beam.parentElement).paddingTop) - 2;
   const verticalLimit = Math.asin(Math.min(1, 2 * verticalClearance / beam.offsetWidth)) * 180 / Math.PI;
-  const maxTilt = Math.min(8, verticalLimit, Math.asin(Math.min(1, 2 * clearance / beam.offsetHeight)) * 180 / Math.PI);
+  const maxTilt = Math.min(8, verticalLimit, Math.asin(Math.min(1, clearance / Math.max(pivotY, beam.offsetHeight - pivotY))) * 180 / Math.PI);
   const tilt = Math.max(-maxTilt, Math.min(maxTilt, difference * 2));
   beam.style.setProperty('--tilt', `${tilt}deg`);
   const leftWeight = formatWeight(leftTop, leftDenominator);
@@ -137,7 +141,7 @@ function beamPoint(x, y) {
 function insertionPoint(destination, target, event, excluded) {
   const stacks = [...destination.querySelectorAll('.stack')].filter(stack => stack !== excluded);
   const hovered = target.closest('.stack');
-  // Dropping on the heading or outside the term area appends a new term.
+  // Dropping in the outer quadrant padding appends a new term.
   if (!target.closest('.marbles') || !stacks.length) return null;
   const point = beamPoint(event.clientX, event.clientY);
   let nearest;
@@ -237,3 +241,4 @@ document.addEventListener('lostpointercapture', finishDrag);
 
 window.addEventListener('resize', updateScale);
 
+updateScale();
