@@ -72,7 +72,7 @@ const MultiplicationView = (() => {
         svgElement('stop', { offset: '1', 'stop-color': '#172b3b' }));
       defs.append(gradient);
       const sphere = balloon ? svgElement('path', {
-        d: 'M22 1 C3 1 3 26 22 35 C41 26 41 1 22 1 Z M22 35 L18 39 L26 39 Z M22 39 C18 41 26 42 22 44',
+        d: 'M22 1 C-5 1 -5 30 22 41 C49 30 49 1 22 1 Z M20 41 L18 44 L26 44 L24 41 Z',
         transform: `translate(${index * marbleStep} 0)`, class: 'ghost-balloon',
       }) : svgElement('circle', { cx: diameter / 2 + index * marbleStep,
         cy: diameter / 2, r: diameter / 2 - 1 });
