@@ -25,111 +25,43 @@ h1 {
 
 .stand {
   position: absolute;
-  top: var(--pivot-position, 50%);
-  bottom: 60px;
+  top: 50%;
+  bottom: 0;
   left: 50%;
   translate: -50%;
-  width: clamp(14px, 2.5vw, 32px);
-  background: linear-gradient(90deg, #687c81, #c7d2d2 45%, #52676e);
-  border: 1px solid #43535a;
-  border-radius: 8px;
-  pointer-events: none;
-}
-
-.pivot {
-  position: absolute;
-  top: var(--pivot-position, 50%);
-  left: 50%;
-  translate: -50% -50%;
-  width: 26px;
-  height: 26px;
-  border: 5px solid #52676e;
-  border-radius: 50%;
-  background: #dce4e3;
-  z-index: 1;
-  pointer-events: none;
+  width: 4.5rem;
+  background: #43535a;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .beam {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: clamp(16px, 3vw, 48px);
+  column-gap: 0.75rem;
   rotate: var(--tilt, 0deg);
-  transform-origin: 50% var(--pivot-y, 50%);
+  transform-origin: center;
 }
 
-/* The crossbar and shallow metal pans are hardware, separate from drop regions. */
-.beam::before {
-  content: '';
-  position: absolute;
-  top: var(--pivot-y, 50%);
-  left: 24%;
-  width: 52%;
-  height: 12px;
-  translate: 0 -50%;
-  background: linear-gradient(#dce4e3, #687c81);
-  border: 1px solid #43535a;
-  border-radius: 6px;
-  pointer-events: none;
-}
-
-.plate {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 8px;
-  background: transparent;
-  border: 0;
-}
-
-.numerator::after {
-  content: '';
-  position: absolute;
-  bottom: -10px;
-  left: 3%;
-  width: 94%;
-  height: 24px;
-  background: linear-gradient(#dce4e3 0 20%, #87999c 25%, #43535a);
-  border-radius: 0 0 50% 50% / 0 0 100% 100%;
-  pointer-events: none;
-}
-
-.scale-base {
-  position: relative;
-  width: min(300px, 90%);
-  margin: 32px auto 0;
-  padding: 12px 24px 18px;
-  border: 2px solid #43535a;
-  border-bottom: 9px solid #34464c;
-  border-radius: 38% 38% 12px 12px / 20px 20px 12px 12px;
-  background: linear-gradient(110deg, #b1bfc0, #e1e7e5 45%, #809496);
-  box-shadow: 0 4px 0 #263c4320;
-}
-
-.display-label {
-  display: block;
-  text-align: center;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-}
-
-#ratio-display {
-  color: #c5f897;
-  background: #182a23;
-  border: 4px inset #6e817a;
-  border-radius: 5px;
-  padding: 8px;
-}
-
-#ratio-display svg { display: block; width: 100%; height: 40px; }
-
-#tray {
+.plate, #tray {
   background: #fff;
   border: 1px solid #aab4b5;
   border-radius: 0.5rem;
   padding: 0.5rem;
+}
+
+.plate {
+  display: flex;
+  flex-direction: column;
+}
+
+.numerator {
+  border-bottom: 0.45rem solid #43535a;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.denominator {
+  border-radius: 0 0 0.5rem 0.5rem;
 }
 
 h2 {
@@ -150,11 +82,11 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   flex: 1 1 auto;
-  align-items: flex-end;
-  align-content: flex-end;
+  align-items: center;
+  align-content: center;
   justify-content: safe center;
   gap: 0.75rem;
-  padding: 56px 6px 6px;
+  padding: 56px 6px;
   overflow-x: auto;
 }
 
@@ -164,12 +96,12 @@ h2 {
   flex: 0 1 var(--term-width, var(--natural-width));
   min-width: var(--natural-width);
   justify-content: center;
-  align-items: flex-end;
+  align-items: center;
   position: relative;
   isolation: isolate;
   --visual-top: 40px;
   --bottom-space: 88px;
-  --content-top: calc(100% - var(--visual-top) - var(--rise) - 44px - var(--bottom-space));
+  --content-top: calc((100% - var(--visual-top) - var(--rise) - 44px - var(--bottom-space)) / 2);
   --content-left: calc((100% - var(--row-width) - var(--depth)) / 2);
   padding: calc(var(--visual-top) + var(--rise, 0px)) calc(12px + var(--depth, 0px)) var(--bottom-space) 12px;
   cursor: grab;
@@ -178,12 +110,6 @@ h2 {
   border-radius: 1.5rem;
   background: #edf1f3;
   border: 1px solid #d0dade;
-}
-
-.denominator .marbles {
-  align-items: flex-start;
-  align-content: flex-start;
-  padding: 6px 6px 56px;
 }
 
 /* At capacity, expand padding to make the occupied space visually explicit. */
@@ -296,20 +222,7 @@ main > p {
 
 /* Denominator objects become buoyant balloons; their numeric values stay unchanged. */
 .marble.balloon {
-  isolation: isolate;
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-  padding-bottom: 8px;
-}
-.marble.balloon::before {
-  content: '';
-  position: absolute;
-  inset: 0 8px 8px;
-  border-radius: 50% 50% 48% 48% / 38% 38% 62% 62%;
-  background: radial-gradient(circle at 30% 23%, #ffffffcc, transparent 35%),
-    radial-gradient(circle at 35% 30%, var(--colour) 35%, #172b3b 100%);
-  z-index: -1;
+  border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
 }
 .marble.balloon::after {
   content: '';
@@ -317,9 +230,9 @@ main > p {
   bottom: -3px;
   left: calc(50% - 4px);
   width: 8px;
-  height: 12px;
+  height: 5px;
   background: var(--colour);
-  clip-path: polygon(50% 0, 100% 35%, 60% 35%, 65% 60%, 35% 80%, 50% 100%, 30% 100%, 15% 80%, 45% 60%, 40% 35%, 0 35%);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .force-arrow {
   position: absolute;
@@ -336,12 +249,7 @@ main > p {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.balloon-stack {
-  --visual-top: 72px;
-  --bottom-space: 60px;
-  --content-top: 0px;
-  align-items: flex-start;
-}
+.balloon-stack { --visual-top: 72px; --bottom-space: 60px; }
 .balloon-stack .force-arrow { top: calc(var(--content-top) + 38px); }
 .sum-brace {
   position: absolute;
