@@ -46,6 +46,7 @@ GitHub Pages
 ### Boundaries
 
 - Never modify the default branch directly.
+- Never modify release branches.
 - Never modify `README.md`, `AGENTS.md` or `LICENSE` files.
 - Do not change the specified acceptance criteria.
 - Do not merge pull requests.
