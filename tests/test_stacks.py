@@ -23,11 +23,22 @@ class StackTests(unittest.TestCase):
         self.page.close()
 
     def move(self, source, destination):
-        self.page.locator(source).first.drag_to(self.page.locator(destination).last)
+        target = self.page.locator(destination).last
+        options = {'target_position': self.quadrant_position(target)} if target.evaluate("e => e.matches('.plate')") else {}
+        self.page.locator(source).first.drag_to(target, **options)
+
+    def quadrant_position(self, target):
+        # Append through actual outer padding after quadrant headings are removed.
+        return target.evaluate("""s => {
+          const r = s.getBoundingClientRect();
+          const angle = parseFloat(getComputedStyle(document.querySelector('.beam')).rotate) * Math.PI / 180;
+          const dy = -s.offsetHeight/2 + 4;
+          return {x: r.width/2 - dy*Math.sin(angle), y: r.height/2 + dy*Math.cos(angle)};
+        }""")
 
     def add(self, weight, quadrant, stack=False):
         self.move(f'#tray .marble[data-weight="{weight}"]',
-                  f'#{quadrant} .stack .marble' if stack else f'#{quadrant} h2')
+                  f'#{quadrant} .stack .marble' if stack else f'#{quadrant}')
 
     def stack_position(self, stack, edge='top'):
         # Padding coordinates must follow the tilted card, not its axis-aligned bounds.
@@ -42,6 +53,8 @@ class StackTests(unittest.TestCase):
 
     def drag_stack(self, source, target, edge=None):
         options = {'source_position': self.stack_position(source)}
+        if target.evaluate("e => e.matches('.plate')"):
+            options['target_position'] = self.quadrant_position(target)
         if edge:
             options['target_position'] = self.stack_position(target, edge)
         source.drag_to(target, **options)
@@ -73,9 +86,9 @@ class StackTests(unittest.TestCase):
         self.move('#left .stack:first-child .marble', '#left .stack:last-child .marble')
         self.result('Left 5 > 0 Right')
         self.assertEqual(self.page.locator('#left .stack').count(), 1)
-        self.move('#left .marble[data-weight="2"]', '#left h2')
+        self.move('#left .marble[data-weight="2"]', '#left')
         self.result('Left 6 > 0 Right')
-        self.move('#left .marble[data-weight="2"]', '#right-bottom h2')
+        self.move('#left .marble[data-weight="2"]', '#right-bottom')
         self.result('Left 3 > 0/2 Right')
         self.move('#right-bottom .marble', '#tray h2')
         self.result('Left 3 > 0 Right')
@@ -103,22 +116,22 @@ class StackTests(unittest.TestCase):
         self.add(2, 'left', stack=True)
         self.add(3, 'right')
         stack = self.page.locator('#left .stack')
-        self.drag_stack(stack, self.page.locator('#right h2'))
+        self.drag_stack(stack, self.page.locator('#right'))
         self.result('Left 0 < 9 Right')
         self.assertEqual(self.page.locator('#right .stack').count(), 2)
         self.assertEqual(self.page.locator('#left .stack').count(), 0)
-        self.move('#right .marble[data-weight="2"]', '#left h2')
+        self.move('#right .marble[data-weight="2"]', '#left')
         self.result('Left 2 < 3 Right')
         self.move('#left .marble', '#right .stack:last-child .marble')
         self.result('Left 0 < 9 Right')
-        self.drag_stack(self.page.locator('#right .stack').last, self.page.locator('#left-bottom h2'))
+        self.drag_stack(self.page.locator('#right .stack').last, self.page.locator('#left-bottom'))
         self.result('Left 0/3 < 3 Right')
 
     def test_stack_invalid_drop_and_cancel(self):
         self.add(1, 'left')
         self.add(2, 'left', stack=True)
         stack = self.page.locator('#left .stack')
-        for target in ('h1', '#left h2'):
+        for target in ('h1', '#left'):
             self.drag_stack(stack, self.page.locator(target))
             self.result('Left 3 > 0 Right')
             self.assertEqual(stack.locator('.marble').count(), 2)
@@ -208,17 +221,17 @@ class StackTests(unittest.TestCase):
                 self.assertEqual(self.page.locator('#move-message').count(), 0)
                 other = 'right' if quadrant != 'right' else 'left'
                 self.add(4, other)
-                self.drag_stack(self.page.locator(f'#{other} .stack'), self.page.locator(f'#{quadrant} h2'))
+                self.drag_stack(self.page.locator(f'#{other} .stack'), self.page.locator(f'#{quadrant}'))
                 self.assertEqual(self.page.locator(f'#{other} .stack').count(), 1)
                 # Adding to an existing sum is legal at capacity.
                 self.add(1, quadrant, stack=True)
                 self.assertEqual(self.page.locator(f'#{quadrant} .marble').count(), 4)
                 # Splitting that sum would create a fourth factor and must do nothing.
-                self.move(f'#{quadrant} .stack:last-child .marble[data-weight="1"]', f'#{quadrant} h2')
+                self.move(f'#{quadrant} .stack:last-child .marble[data-weight="1"]', f'#{quadrant}')
                 self.assertEqual(self.page.locator(f'#{quadrant} .stack').count(), 3)
                 self.assertEqual(self.page.locator(f'#{quadrant} .stack:last-child .marble').count(), 2)
                 # Repositioning a singleton replaces a factor instead of adding one.
-                self.move(f'#{quadrant} .stack:first-child .marble', f'#{quadrant} h2')
+                self.move(f'#{quadrant} .stack:first-child .marble', f'#{quadrant}')
                 self.assertEqual(self.page.locator(f'#{quadrant} .stack').count(), 3)
                 self.assertEqual(self.page.locator(f'#{quadrant} .marble').count(), 4)
                 self.assertEqual(self.page.locator('.marble').count(), 8)
@@ -231,9 +244,11 @@ class StackTests(unittest.TestCase):
 
         def touch_move(source, target, cancel=False):
             start = self.page.locator(source).first.bounding_box()
-            end = self.page.locator(target).bounding_box()
+            destination = self.page.locator(target)
+            end = destination.bounding_box()
             x, y = start['x'] + start['width']/2, start['y'] + start['height']/2
-            end_x, end_y = end['x'] + end['width']/2, end['y'] + end['height']/2
+            point = self.quadrant_position(destination) if destination.evaluate("e => e.matches('.plate')") else {'x': end['width']/2, 'y': end['height']/2}
+            end_x, end_y = end['x'] + point['x'], end['y'] + point['y']
             session.send('Input.dispatchTouchEvent', {'type': 'touchStart',
                 'touchPoints': [{'x': x, 'y': y}]})
             for step in range(1, 6):
@@ -242,13 +257,13 @@ class StackTests(unittest.TestCase):
             session.send('Input.dispatchTouchEvent', {
                 'type': 'touchCancel' if cancel else 'touchEnd', 'touchPoints': []})
 
-        touch_move('#tray .marble[data-weight="2"]', '#left h2')
+        touch_move('#tray .marble[data-weight="2"]', '#left')
         touch_move('#tray .marble[data-weight="3"]', '#left .marble')
         self.result('Left 5 > 0 Right')
-        touch_move('#left .marble[data-weight="2"]', '#right h2', cancel=True)
+        touch_move('#left .marble[data-weight="2"]', '#right', cancel=True)
         self.result('Left 5 > 0 Right')
         self.assertEqual(self.page.locator('.preview, .dragging').count(), 0)
-        touch_move('#left .marble[data-weight="2"]', '#right h2')
+        touch_move('#left .marble[data-weight="2"]', '#right')
         self.result('Left 3 > 2 Right')
         session.detach()
 
@@ -296,7 +311,7 @@ class StackTests(unittest.TestCase):
         self.assertEqual(self.page.locator('#tray .marble').count(), 6)
         self.assertEqual(self.page.locator('.marble').count(), 8)
         # A singleton dragged into empty space becomes the final term, not a fourth factor.
-        self.move('#left .stack:first-child .marble', '#left h2')
+        self.move('#left .stack:first-child .marble', '#left')
         self.assertEqual(self.page.locator('#left .marble').all_text_contents(), ['3', '2'])
         self.result('Left 6 > 0 Right')
         self.add(1, 'left', stack=True)
@@ -314,7 +329,7 @@ class StackTests(unittest.TestCase):
         self.assertEqual(stacks.last.locator('.ghost-row').count(), 1)
         self.assertEqual(stacks.last.locator('.force-arrow').get_attribute('data-direction'), 'up')
         self.result('Left 0/6 = 0 Right')
-        self.drag_stack(self.page.locator('#left-bottom .stack').last, self.page.locator('#left h2'))
+        self.drag_stack(self.page.locator('#left-bottom .stack').last, self.page.locator('#left'))
         self.assertEqual(self.page.locator('#left .balloon').count(), 0)
         self.assertEqual(self.page.locator('#left .force-arrow').get_attribute('data-direction'), 'down')
         self.result('Left 3/2 > 0 Right')
@@ -429,7 +444,7 @@ class StackTests(unittest.TestCase):
         self.drag_stack(self.page.locator('#left .stack').last, self.page.locator('#left .stack').first, edge='left')
         self.assertEqual(self.page.locator('#left .marble').all_text_contents(), ['4', '2', '3'])
         self.result('Left 24 > 0 Right')
-        self.drag_stack(self.page.locator('#left .stack').first, self.page.locator('#left h2'))
+        self.drag_stack(self.page.locator('#left .stack').first, self.page.locator('#left'))
         self.assertEqual(self.page.locator('#left .marble').all_text_contents(), ['2', '3', '4'])
         self.result('Left 24 > 0 Right')
         self.assertEqual(self.page.locator('#left .stack').last.get_attribute('data-layers'), '3')
@@ -587,6 +602,52 @@ class StackTests(unittest.TestCase):
                 self.assertEqual(self.page.locator(f'#{quadrant} .stack').count(), 3)
                 self.assertEqual(self.page.locator(f'#{other} .stack').count(), 0)
                 self.assertEqual(self.page.locator('#move-message').count(), 0)
+
+    def test_transparent_unlabeled_quadrants_preserve_visible_objects(self):
+        for width in (375, 1280):
+            with self.subTest(width=width):
+                self.page.reload()
+                self.page.set_viewport_size({'width': width, 'height': 1600})
+                for weight, quadrant in enumerate(('left', 'right', 'left-bottom', 'right-bottom'), 1):
+                    self.add(weight, quadrant)
+                self.assertEqual(self.page.locator('.plate h2').count(), 0)
+                self.assertTrue(self.page.locator('#tray h2').is_visible())
+                errors = self.page.evaluate("""() => {
+                  const errors = [];
+                  for (const plate of document.querySelectorAll('.plate')) {
+                    const style = getComputedStyle(plate);
+                    if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none')
+                      errors.push('opaque quadrant');
+                    if (['Top', 'Right', 'Bottom', 'Left'].some(edge => parseFloat(style['border'+edge+'Width']) !== 0))
+                      errors.push('quadrant border');
+                    if (!plate.querySelector('.marbles').getAttribute('aria-label')) errors.push('missing accessible name');
+                  }
+                  for (const plate of document.querySelectorAll('.numerator')) {
+                    const strip = getComputedStyle(plate, '::after');
+                    if (strip.content === 'none' || strip.backgroundColor !== 'rgb(67, 83, 90)' ||
+                        parseFloat(strip.height) < 6 || parseFloat(strip.width) < 1 || strip.pointerEvents !== 'none')
+                      errors.push('missing or obstructive plate strip');
+                  }
+                  const stand = document.querySelector('.stand');
+                  const standStyle = getComputedStyle(stand);
+                  if (stand.offsetWidth < 1 || stand.offsetHeight < 1 || standStyle.backgroundColor !== 'rgb(67, 83, 90)')
+                    errors.push('missing scale stand');
+                  for (const marble of document.querySelectorAll('.plate .marble')) {
+                    marble.scrollIntoView({block: 'center'});
+                    const box = marble.getBoundingClientRect();
+                    if (getComputedStyle(marble).backgroundImage === 'none' ||
+                        document.elementFromPoint(box.x+box.width/2, box.y+box.height/2) !== marble)
+                      errors.push('hidden or obstructed marble/balloon');
+                  }
+                  return errors;
+                }""")
+                self.assertEqual(errors, [])
+                self.assertEqual(self.page.locator('.plate .balloon').count(), 2)
+                self.result('Left 1/3 < 2/4 Right')
+                self.move('#left-bottom .marble', '#left')
+                self.result('Left 3 > 2/4 Right')
+                self.assertEqual(self.page.locator('.plate .balloon').count(), 1)
+                self.assertEqual(self.page.locator('.marble').count(), 8)
 
     def test_extreme_layouts(self):
         for width in (320, 375, 768, 1280, 1920):
