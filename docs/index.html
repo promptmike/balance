@@ -11,6 +11,7 @@
     <h1>Balance</h1>
     <div class="scale">
       <div class="stand" aria-hidden="true"></div>
+      <div class="pivot" aria-hidden="true"></div>
       <div class="beam">
         <section class="plate numerator" id="left">
           <div class="marbles" tabindex="0" role="group" aria-label="Left top stacks"></div>
@@ -25,6 +26,7 @@
           <div class="marbles" tabindex="0" role="group" aria-label="Right bottom stacks"></div>
         </section>
       </div>
+      <div class="scale-base"><span aria-hidden="true">LEFT : RIGHT</span><div id="ratio-display"></div></div>
     </div>
     <output id="result" aria-live="polite">Left 0 = 0 Right</output>
     <section id="tray">
@@ -33,6 +35,7 @@
     </section>
   </main>
   <script src="./multiplication.js"></script>
+  <script src="./ratio-display.js"></script>
   <script src="./scripts.js"></script>
 </body>
 </html>

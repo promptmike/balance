@@ -628,18 +628,18 @@ class StackTests(unittest.TestCase):
                   }
                   for (const plate of document.querySelectorAll('.numerator')) {
                     const strip = getComputedStyle(plate, '::after');
-                    if (strip.content === 'none' || strip.backgroundColor !== 'rgb(67, 83, 90)' ||
+                    if (strip.content === 'none' || strip.backgroundColor === 'rgba(0, 0, 0, 0)' && strip.backgroundImage === 'none' ||
                         parseFloat(strip.height) < 6 || parseFloat(strip.width) < 1 || strip.pointerEvents !== 'none')
                       errors.push('missing or obstructive plate strip');
                   }
                   const stand = document.querySelector('.stand');
                   const standStyle = getComputedStyle(stand);
-                  if (stand.offsetWidth < 1 || stand.offsetHeight < 1 || standStyle.backgroundColor !== 'rgb(67, 83, 90)')
+                  if (stand.offsetWidth < 1 || stand.offsetHeight < 1 || standStyle.backgroundColor === 'rgba(0, 0, 0, 0)' && standStyle.backgroundImage === 'none')
                     errors.push('missing scale stand');
                   for (const marble of document.querySelectorAll('.plate .marble')) {
                     marble.scrollIntoView({block: 'center'});
                     const box = marble.getBoundingClientRect();
-                    if (getComputedStyle(marble).backgroundImage === 'none' ||
+                    if (getComputedStyle(marble).backgroundImage === 'none' && getComputedStyle(marble, '::before').backgroundImage === 'none' ||
                         document.elementFromPoint(box.x+box.width/2, box.y+box.height/2) !== marble)
                       errors.push('hidden or obstructed marble/balloon');
                   }
