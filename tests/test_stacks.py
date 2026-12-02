@@ -161,7 +161,7 @@ class StackTests(unittest.TestCase):
                     beamWidth: beam.offsetWidth,
                     sameRow: marbles.every(m => m.offsetTop === marbles[0].offsetTop),
                     ordered: marbles.every((m, i) => !i || m.offsetLeft > marbles[i-1].offsetLeft),
-                    factorsHorizontal: Math.abs((stacks[0].offsetTop + stacks[0].offsetHeight / 2) - (stacks[1].offsetTop + stacks[1].offsetHeight / 2)) <= 1,
+                    factorsHorizontal: Math.abs((stacks[0].offsetTop + stacks[0].offsetHeight) - (stacks[1].offsetTop + stacks[1].offsetHeight)) <= 1,
                     scrollable: area.scrollWidth > area.clientWidth,
                     pageWidth: document.documentElement.scrollWidth,
                     tilt: Math.abs(parseFloat(beam.style.getPropertyValue('--tilt'))),
@@ -468,13 +468,14 @@ class StackTests(unittest.TestCase):
                           const p = plate.getBoundingClientRect();
                           const a = area.getBoundingClientRect();
                           const full = area.querySelectorAll('.stack').length === 3;
+                          const balloon = plate.classList.contains('denominator');
                           const groups = [];
                           for (const stack of area.querySelectorAll('.stack')) {
                             const r = stack.getBoundingClientRect();
                             const naturalWidth = parseFloat(stack.style.getPropertyValue('--natural-width'));
                             if (naturalWidth <= area.clientWidth - 12 && r.width > area.clientWidth - 12 + 1)
                               errors.push('unnecessary card overflow');
-                            const center = r.top + r.height / 2;
+                            const center = balloon ? r.top : r.bottom;
                             let group = groups.find(g => Math.abs(g.center - center) < 1);
                             if (!group) groups.push(group = {center, boxes: []});
                             group.boxes.push(r);
@@ -507,9 +508,12 @@ class StackTests(unittest.TestCase):
                           if (full && (Math.min(...boxes.map(b => b.top)) - a.top > 8 ||
                               a.bottom - Math.max(...boxes.map(b => b.bottom)) > 8))
                             errors.push('excessive term-area vertical padding');
-                          if (!full && (Math.min(...boxes.map(b => b.top)) - a.top < 44 ||
-                              a.bottom - Math.max(...boxes.map(b => b.bottom)) < 44))
-                            errors.push('no marble-sized blank drop area');
+                          const topGap = Math.min(...boxes.map(b => b.top)) - a.top;
+                          const bottomGap = a.bottom - Math.max(...boxes.map(b => b.bottom));
+                          if (!full && (balloon ? bottomGap : topGap) < 44)
+                            errors.push('no marble-sized outward blank drop area');
+                          if (!full && (balloon ? topGap : bottomGap) > 8)
+                            errors.push('terms not aligned toward plate');
                           beam.style.removeProperty('rotate');
                           return errors;
                         }""")
@@ -528,7 +532,7 @@ class StackTests(unittest.TestCase):
                         point = area.evaluate("""area => {
                           const r = area.getBoundingClientRect();
                           const angle = parseFloat(getComputedStyle(document.querySelector('.beam')).rotate)*Math.PI/180;
-                          const dy = area.offsetHeight/2 - 25;
+                          const dy = (area.closest('.denominator') ? 1 : -1) * (area.offsetHeight/2 - 25);
                           const x = r.left+r.width/2 - dy*Math.sin(angle);
                           const y = r.top+r.height/2 + dy*Math.cos(angle);
                           return {x, y, blank: document.elementFromPoint(x,y) === area};
@@ -542,7 +546,7 @@ class StackTests(unittest.TestCase):
                         self.assertEqual(self.page.locator(f'#{quadrant} .stack').count(), weight)
                     self.move(f'#{quadrant} .stack:last-child .marble', '#tray h2')
                     self.assertEqual(self.page.locator(f'#{quadrant} .stack').count(), 2)
-                    padding = self.page.locator(f'#{quadrant} .marbles').evaluate('e => parseFloat(getComputedStyle(e).paddingBottom)')
+                    padding = self.page.locator(f'#{quadrant} .marbles').evaluate("e => parseFloat(getComputedStyle(e)[e.closest('.denominator') ? 'paddingBottom' : 'paddingTop'])")
                     self.assertGreaterEqual(padding, 44)
                     self.assertEqual(self.page.locator('.marble').count(), 8)
 
@@ -648,6 +652,44 @@ class StackTests(unittest.TestCase):
                 self.result('Left 3 > 2/4 Right')
                 self.assertEqual(self.page.locator('.plate .balloon').count(), 1)
                 self.assertEqual(self.page.locator('.marble').count(), 8)
+
+    def test_groups_and_annotations_align_toward_plate(self):
+        for quadrant in ('left', 'right', 'left-bottom', 'right-bottom'):
+            self.page.reload()
+            self.page.set_viewport_size({'width': 1280, 'height': 1800})
+            for weight in (2, 3, 4):
+                self.add(weight, quadrant)
+                for width in (375, 1280):
+                    with self.subTest(quadrant=quadrant, terms=weight-1, width=width):
+                        self.page.set_viewport_size({'width': width, 'height': 1800})
+                        errors = self.page.locator(f'#{quadrant}').evaluate("""plate => {
+                          const errors = [];
+                          const beam = document.querySelector('.beam');
+                          beam.style.rotate = '0deg';
+                          for (const stack of plate.querySelectorAll('.stack')) {
+                            const s = stack.getBoundingClientRect();
+                            const real = stack.querySelector('.marble').getBoundingClientRect();
+                            const visual = stack.querySelector('.stack-visual').getBoundingClientRect();
+                            const product = stack.querySelector('.term-product').getBoundingClientRect();
+                            const brace = stack.querySelector('.sum-brace').getBoundingClientRect();
+                            const sum = stack.querySelector('.term-sum').getBoundingClientRect();
+                            const arrow = stack.querySelector('.force-arrow').getBoundingClientRect();
+                            if (Math.abs(visual.bottom - real.bottom) > 1) errors.push('ghosts detached from real row');
+                            if (brace.top <= real.bottom || sum.top < brace.bottom || product.bottom >= visual.top)
+                              errors.push('annotations overlap objects');
+                            if (plate.classList.contains('denominator')) {
+                              if (Math.abs(product.top - s.top - 9) > 1 || arrow.bottom >= visual.top)
+                                errors.push('balloon group not top aligned');
+                            } else {
+                              if (Math.abs(s.bottom - real.bottom - 89) > 1 || arrow.top <= sum.bottom ||
+                                  Math.abs(s.bottom - arrow.bottom - 13) > 1)
+                                errors.push('marble group not bottom aligned');
+                            }
+                          }
+                          beam.style.removeProperty('rotate');
+                          return errors;
+                        }""")
+                        self.assertEqual(errors, [])
 
     def test_extreme_layouts(self):
         for width in (320, 375, 768, 1280, 1920):

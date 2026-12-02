@@ -93,11 +93,11 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   flex: 1 1 auto;
-  align-items: center;
-  align-content: center;
+  align-items: flex-end;
+  align-content: flex-end;
   justify-content: safe center;
   gap: 0.75rem;
-  padding: 56px 6px;
+  padding: 56px 6px 6px;
   overflow-x: auto;
 }
 
@@ -107,12 +107,12 @@ h2 {
   flex: 0 1 var(--term-width, var(--natural-width));
   min-width: var(--natural-width);
   justify-content: center;
-  align-items: center;
+  align-items: flex-end;
   position: relative;
   isolation: isolate;
   --visual-top: 40px;
   --bottom-space: 88px;
-  --content-top: calc((100% - var(--visual-top) - var(--rise) - 44px - var(--bottom-space)) / 2);
+  --content-top: calc(100% - var(--visual-top) - var(--rise) - 44px - var(--bottom-space));
   --content-left: calc((100% - var(--row-width) - var(--depth)) / 2);
   padding: calc(var(--visual-top) + var(--rise, 0px)) calc(12px + var(--depth, 0px)) var(--bottom-space) 12px;
   cursor: grab;
@@ -121,6 +121,12 @@ h2 {
   border-radius: 1.5rem;
   background: #edf1f3;
   border: 1px solid #d0dade;
+}
+
+.denominator .marbles {
+  align-items: flex-start;
+  align-content: flex-start;
+  padding: 6px 6px 56px;
 }
 
 /* At capacity, expand padding to make the occupied space visually explicit. */
@@ -260,7 +266,7 @@ main > p {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.balloon-stack { --visual-top: 72px; --bottom-space: 60px; }
+.balloon-stack { --visual-top: 72px; --bottom-space: 60px; --content-top: 0px; align-items: flex-start; }
 .balloon-stack .force-arrow { top: calc(var(--content-top) + 38px); }
 .sum-brace {
   position: absolute;
