@@ -25,23 +25,84 @@ h1 {
 
 .stand {
   position: absolute;
-  top: 50%;
-  bottom: 0;
+  top: var(--pivot-position, 50%);
+  bottom: 60px;
   left: 50%;
   translate: -50%;
-  width: 4.5rem;
-  background: #43535a;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  width: clamp(14px, 2.5vw, 32px);
+  background: linear-gradient(90deg, #687c81, #c7d2d2 45%, #52676e);
+  border: 1px solid #43535a;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.pivot {
+  position: absolute;
+  top: var(--pivot-position, 50%);
+  left: 50%;
+  translate: -50% -50%;
+  width: 26px;
+  height: 26px;
+  border: 5px solid #52676e;
+  border-radius: 50%;
+  background: #dce4e3;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .beam {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 0.75rem;
+  column-gap: clamp(16px, 3vw, 48px);
   rotate: var(--tilt, 0deg);
-  transform-origin: center;
+  transform-origin: 50% var(--pivot-y, 50%);
 }
+
+/* The crossbar and shallow metal pans are hardware, separate from drop regions. */
+.beam::before {
+  content: '';
+  position: absolute;
+  top: var(--pivot-y, 50%);
+  left: 24%;
+  width: 52%;
+  height: 12px;
+  translate: 0 -50%;
+  background: linear-gradient(#dce4e3, #687c81);
+  border: 1px solid #43535a;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.scale-base {
+  position: relative;
+  width: min(300px, 90%);
+  margin: 32px auto 0;
+  padding: 12px 24px 18px;
+  border: 2px solid #43535a;
+  border-bottom: 9px solid #34464c;
+  border-radius: 38% 38% 12px 12px / 20px 20px 12px 12px;
+  background: linear-gradient(110deg, #b1bfc0, #e1e7e5 45%, #809496);
+  box-shadow: 0 4px 0 #263c4320;
+}
+
+.display-label {
+  display: block;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+#ratio-display {
+  color: #c5f897;
+  background: #182a23;
+  border: 4px inset #6e817a;
+  border-radius: 5px;
+  padding: 8px;
+}
+
+#ratio-display svg { display: block; width: 100%; height: 40px; }
 
 #tray {
   background: #fff;
@@ -67,11 +128,12 @@ h1 {
 .numerator::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 0.45rem;
-  background: #43535a;
+  bottom: -10px;
+  left: 3%;
+  right: 3%;
+  height: 24px;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(#dce4e3 0 20%, #87999c 25%, #43535a);
   pointer-events: none;
 }
 
@@ -239,7 +301,20 @@ main > p {
 
 /* Denominator objects become buoyant balloons; their numeric values stay unchanged. */
 .marble.balloon {
-  border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding-bottom: 8px;
+}
+.marble.balloon::before {
+  content: '';
+  position: absolute;
+  inset: 0 8px 8px;
+  border-radius: 50% 50% 48% 48% / 38% 38% 62% 62%;
+  background: radial-gradient(circle at 30% 23%, #ffffffcc, transparent 35%),
+    radial-gradient(circle at 35% 30%, var(--colour) 35%, #172b3b 100%);
+  z-index: -1;
 }
 .marble.balloon::after {
   content: '';
@@ -247,9 +322,9 @@ main > p {
   bottom: -3px;
   left: calc(50% - 4px);
   width: 8px;
-  height: 5px;
+  height: 12px;
   background: var(--colour);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  clip-path: polygon(50% 0, 100% 35%, 60% 35%, 65% 60%, 35% 80%, 50% 100%, 30% 100%, 15% 80%, 45% 60%, 40% 35%, 0 35%);
 }
 .force-arrow {
   position: absolute;
